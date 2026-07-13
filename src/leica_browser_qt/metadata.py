@@ -224,6 +224,39 @@ def format_metadata_summary(metadata: dict[str, Any]) -> str:
     experiment = pick(metadata, "experiment_name")
     if experiment:
         lines.append(f"Experiment: {experiment}")
+    microscope = " ".join(
+        str(value) for value in (
+            pick(metadata, "SystemTypeName", default=""),
+            pick(metadata, "MicroscopeModel", default=""),
+        ) if value
+    ).strip()
+    if microscope:
+        lines.append(f"Microscope: {microscope}")
+    objective = pick(metadata, "objective")
+    if objective:
+        details = []
+        magnification = pick(metadata, "magnification")
+        numerical_aperture = pick(metadata, "na")
+        immersion = pick(metadata, "immersion")
+        if magnification:
+            details.append(f"{magnification}x")
+        if numerical_aperture:
+            details.append(f"NA {numerical_aperture}")
+        if immersion:
+            details.append(str(immersion))
+        suffix = f" ({', '.join(details)})" if details else ""
+        lines.append(f"Objective: {objective}{suffix}")
+    excitation = pick(metadata, "excitation")
+    emission = pick(metadata, "emission")
+    def fmt_wavelength(value: Any) -> str:
+        try:
+            return f"{float(value):g} nm"
+        except (TypeError, ValueError):
+            return f"{value} nm"
+    if isinstance(excitation, list) and excitation:
+        lines.append(f"Excitation: {', '.join(fmt_wavelength(value) for value in excitation)}")
+    if isinstance(emission, list) and emission:
+        lines.append(f"Emission: {', '.join(fmt_wavelength(value) for value in emission)}")
     return "\n".join(lines)
 
 
